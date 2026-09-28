@@ -4,6 +4,10 @@
 
 工具按预设规则处理已有文本，技术方案、申请文件内容和最终表述由使用者编写与确认。
 
+## Windows 安装入口
+
+从 GitHub 下载并解压[完整构建包](dist/PatentTools-build-kit.zip)，双击解压后最外层的 **`安装专利文档工具箱.vbs`**。按弹出的命令窗口提示，在 Word 中编译并检查功能；确认通过后，脚本会自动安装到这台电脑的 Word。首次使用前需在 Word 的“文件 → 选项 → 信任中心 → 信任中心设置 → 宏设置”中手动启用“信任对 VBA 项目对象模型的访问”，然后关闭 Word。当前构建包尚无预编译的新版模板，未完成检查时不会安装。详细步骤见[Windows 新版构建与安装](#windows-新版构建与安装)。
+
 ## 功能
 
 | 工具 | 处理范围 | 作用 |
@@ -103,11 +107,11 @@
 
 编码转换脚本只准备导入文件，不会自动生成或更新 `dist/PatentTools.dotm`。当前仓库也未提供覆盖各 Word 版本的兼容性测试结果。
 
-## Windows 新版安装包
+## Windows 新版构建与安装
 
-下载[Windows 构建包](dist/PatentTools-build-kit.zip)，完整解压到目标 Windows 电脑，再双击解压目录内的 `scripts/build-package-windows.cmd`。也可以在 GitHub 仓库页面点击 **Code → Download ZIP** 取得完整源码后运行同一脚本。构建包包含当前源码和脚本，不含已编译的新版 `.dotm`。脚本使用 Windows 自带的 VBScript、Word COM、ADO 和 `certutil`，不依赖 PowerShell；会检查系统代码页 936，核对 UTF-8 源码解码及 GBK 回读，将导入副本写入 `build/runs/`，在新建的 `.dotm` 中导入当前源码，并检查模块名称、类型及代码是否存在。它不会修改 `Normal.dotm`、现有启动加载项或 Word 宏安全设置。运行前必须在 Word 中手动启用“信任对 VBA 项目对象模型的访问”；若该设置被组织策略禁用，构建不能继续。
+下载[Windows 构建包](dist/PatentTools-build-kit.zip)，完整解压到目标 Windows 电脑，双击最外层的 `安装专利文档工具箱.vbs`。也可以在 GitHub 仓库页面点击 **Code → Download ZIP** 取得完整源码，再双击同一文件。构建包包含当前源码和脚本，不含已编译的新版 `.dotm`。入口会打开命令窗口，调用 Windows 自带的 VBScript、Word COM、ADO 和 `certutil`；整个流程不依赖 PowerShell。它会检查系统代码页 936，核对 UTF-8 源码解码及 GBK 回读，将导入副本写入 `build/runs/`，在新建的 `.dotm` 中导入当前源码，并检查模块名称、类型及代码是否存在。它不会修改 `Normal.dotm` 或 Word 宏安全设置。运行前需按上文路径手动启用“信任对 VBA 项目对象模型的访问”并关闭 Word；若该设置被组织策略禁用，构建不能继续。
 
-导入后，脚本要求构建者在 Word VBA 编辑器中执行“调试 → 编译 VBAProject”，并按 [`tests/windows-smoke.md`](tests/windows-smoke.md) 用人工构造的测试文档检查面板及六项功能。确认后，脚本才会在 `build/runs/<编号>/package/` 中生成安装目录。`BUILD_INFO.txt` 记录源码文件和模板的 SHA-256、Word 版本及构建时间。尚未经过实际 Windows Word 构建与测试前，不应将脚本输出称为已验证发布版。
+导入后，脚本要求构建者在 Word VBA 编辑器中执行“调试 → 编译 VBAProject”，并按 [`tests/windows-smoke.md`](tests/windows-smoke.md) 用人工构造的测试文档检查面板及六项功能。确认后，脚本才会在 `build/runs/<编号>/package/` 中生成安装目录；从根目录入口启动时，接着会自动在本机运行安装程序。`BUILD_INFO.txt` 记录源码文件和模板的 SHA-256、Word 版本及构建时间。尚未经过实际 Windows Word 构建与测试前，不应将脚本输出称为已验证发布版。
 
 使用者打开经验证的安装包目录，双击其中的 `install-package.cmd`。安装程序不依赖 PowerShell；先根据 `PatentTools.sha256` 验证模板，要求关闭 Word，再从 Word 读取实际 Startup 路径；如已有同名模板，会备份到用户本地应用数据目录，然后安装新版。安装后启动 Word，在“视图 → 宏 → 查看宏”中确认 `专利文档工具箱`，先用文档副本试运行。脚本不修改全局宏安全策略；Windows 7 或组织策略可能仍要求使用者在 Word 中确认宏运行。
 
@@ -116,6 +120,7 @@
 | 路径 | 内容 |
 | --- | --- |
 | [`src/`](src/) | 六项功能的 VBA 源码、兼容层、`clsStringMap` 类、工具面板及统一入口 |
+| [`安装专利文档工具箱.vbs`](安装专利文档工具箱.vbs) | Windows 用户双击的构建及本机安装入口 |
 | [`scripts/prepare_vbe_import.ps1`](scripts/prepare_vbe_import.ps1) | 准备中文 Windows VBA 编辑器使用的导入副本 |
 | [`scripts/build-package-windows.cmd`](scripts/build-package-windows.cmd) 与 [`scripts/build-package-windows.vbs`](scripts/build-package-windows.vbs) | 在 Windows Word 中从当前源码构建新版安装包，需人工编译和功能检查 |
 | [`scripts/install-package.cmd`](scripts/install-package.cmd) 与 [`scripts/install-package.vbs`](scripts/install-package.vbs) | 随验证后的安装包分发，核对哈希并安装到 Word Startup |

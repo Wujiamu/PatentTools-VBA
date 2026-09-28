@@ -6,8 +6,13 @@ Dim componentFiles, sourceHashes(), i, fileName, sourcePath, importPath
 Dim word, document, project, component, answer, wordVersion
 Dim verifyWord, verifyDocument, savedComponents, packageTemplate, info
 Dim hostText, sourceFingerprint, installerFingerprint
+Dim installAfterBuild, installProcess, installOutput, installErrors
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set shell = CreateObject("WScript.Shell")
+installAfterBuild = False
+If WScript.Arguments.Count > 0 Then
+    If WScript.Arguments(0) = "--install" Then installAfterBuild = True
+End If
 If WordIsRunning() Then Fail "Close Word before building."
 
 Set service = GetObject("winmgmts:\\.\root\cimv2")
@@ -155,7 +160,28 @@ info = info & "ThisDocument.cls " & _
     FileSha256(fso.BuildPath(sourceDir, "ThisDocument.cls")) & vbCrLf
 WriteAscii fso.BuildPath(packageDir, "BUILD_INFO.txt"), info
 WScript.Echo "Package folder: " & packageDir
-WScript.Echo "On the target PC, open it and double-click install-package.cmd."
+If installAfterBuild Then
+    For i = 1 To 100
+        If Not WordIsRunning() Then Exit For
+        WScript.Sleep 100
+    Next
+    If WordIsRunning() Then
+        Fail "Package is ready, but Word is still running. Close Word and run install-package.cmd in the package folder."
+    End If
+    WScript.Echo "Installing the verified template into this Word profile..."
+    Set installProcess = shell.Exec("cscript.exe //nologo """ & _
+        fso.BuildPath(packageDir, "install-package.vbs") & """")
+    installOutput = installProcess.StdOut.ReadAll
+    installErrors = installProcess.StdErr.ReadAll
+    If Len(installOutput) > 0 Then WScript.Echo installOutput
+    If Len(installErrors) > 0 Then WScript.Echo installErrors
+    If installProcess.ExitCode <> 0 Then
+        Fail "The package was built, but installation failed. Keep the package folder shown above for diagnosis."
+    End If
+    WScript.Echo "Build and installation finished. Start Word and check the toolbox."
+Else
+    WScript.Echo "On the target PC, open it and double-click install-package.cmd."
+End If
 
 Sub Fail(message)
     WScript.Echo "ERROR: " & message
