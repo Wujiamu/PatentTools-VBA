@@ -5,9 +5,12 @@
 *.cls text
 *.frm text
 *.md text
+*.cmd text eol=crlf
+*.vbs text eol=crlf
 
 # Office packages and UserForm resources are binary.
 *.frx binary
 *.dotm binary
 *.docm binary
 *.docx binary
+*.zip binary
