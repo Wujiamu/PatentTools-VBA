@@ -78,6 +78,12 @@ class SourceGuards(unittest.TestCase):
         ):
             self.assertIn(entry, dispatcher)
 
+    def test_header_sync_skips_unchanged_first_line(self) -> None:
+        text = self.read("modHeaderSync.bas")
+        body = text[text.index("Private Function UpdateHeaderFirstLine"):]
+        self.assertLess(body.index("StrComp(ExtractFirstLine(hf.Range.Text), newCaseNo, vbBinaryCompare)"),
+                        body.index("Set hRange = hf.Range.Duplicate"))
+
 
 if __name__ == "__main__":
     unittest.main()

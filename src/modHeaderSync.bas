@@ -167,6 +167,8 @@ Private Function IsRangeEffectivelyEmpty(ByVal rng As Range) As Boolean
 End Function
 
 Private Function UpdateHeaderFirstLine(ByVal hf As HeaderFooter, ByVal newCaseNo As String) As Boolean
+    If StrComp(ExtractFirstLine(hf.Range.Text), newCaseNo, vbBinaryCompare) = 0 Then Exit Function
+
     Dim hRange As Range
     Set hRange = hf.Range.Duplicate
 
