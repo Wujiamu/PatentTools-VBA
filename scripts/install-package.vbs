@@ -3,9 +3,26 @@ Option Explicit
 Dim fso, shell, packageDir, templatePath, hashPath, expectedHash
 Dim actualHash, word, startupDir, destination, backupDir, backupPath, tempPath
 Dim installError, attempt, previousHash
+Dim startupProcess, startupOutput, startupErrors
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set shell = CreateObject("WScript.Shell")
 Set word = Nothing
+If WScript.Arguments.Count > 0 Then
+    If WScript.Arguments(0) = "--startup-path" Then
+        If WordIsRunning() Then Fail "Close Word before locating Startup."
+        On Error Resume Next
+        Set word = CreateObject("Word.Application")
+        If Err.Number <> 0 Then Fail "Desktop Word is unavailable: " & Err.Description
+        startupDir = word.StartupPath
+        If Err.Number <> 0 Then Fail "Cannot read Word Startup path: " & Err.Description
+        On Error GoTo 0
+        If word.Documents.Count <> 0 Then Fail "Word opened another document; it was left open."
+        QuitOwnWord word
+        Set word = Nothing
+        WScript.Echo startupDir
+        WScript.Quit 0
+    End If
+End If
 packageDir = fso.GetParentFolderName(WScript.ScriptFullName)
 templatePath = fso.BuildPath(packageDir, "PatentTools.dotm")
 hashPath = fso.BuildPath(packageDir, "PatentTools.sha256")
@@ -21,16 +38,17 @@ If StrComp(actualHash, expectedHash, vbTextCompare) <> 0 Then
 End If
 If WordIsRunning() Then Fail "Close Word, then run this installer again."
 
-On Error Resume Next
-Set word = CreateObject("Word.Application")
-If Err.Number <> 0 Then Fail "Desktop Word is unavailable: " & Err.Description
-startupDir = word.StartupPath
-If Err.Number <> 0 Then Fail "Cannot read Word Startup path: " & Err.Description
-On Error GoTo 0
+' A separate host releases every temporary Word COM reference before replacement.
+Set startupProcess = shell.Exec("cscript.exe //nologo """ & _
+    WScript.ScriptFullName & """ --startup-path")
+startupOutput = startupProcess.StdOut.ReadAll
+startupErrors = startupProcess.StdErr.ReadAll
+If startupProcess.ExitCode <> 0 Then
+    Fail "Cannot locate Word Startup: " & startupOutput & startupErrors
+End If
+startupDir = Trim(Replace(Replace(startupOutput, vbCr, ""), vbLf, ""))
 If Len(Trim(startupDir)) = 0 Then Fail "Word returned an empty Startup path."
-QuitOwnWord word
-Set word = Nothing
-For attempt = 1 To 50
+For attempt = 1 To 300
     If Not WordIsRunning() Then Exit For
     WScript.Sleep 100
 Next

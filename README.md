@@ -121,6 +121,8 @@
 
 校验文件支持 Windows 的 CRLF、LF 或无末尾换行；模板哈希不匹配时在启动 Word 和替换模板前退出。相关复现见[安装校验文件换行问题](docs/bugs/installer-hash-line-ending.md)。
 
+安装器在独立脚本进程中读取 Word Startup 路径，释放 Word 自动化引用后最多等待 30 秒；仍检测到 Word 进程时会退出并保留原模板。相关复现见[Word 退出等待问题](docs/bugs/installer-word-lifetime.md)。
+
 ## 源码结构
 
 | 路径 | 内容 |
