@@ -53,6 +53,8 @@ Sub 具体实施方式标号()
     End If
 
     Dim undoStarted As Boolean
+    Dim existingRevisionSpans As Collection
+    Set existingRevisionSpans = CaptureExistingRevisionSpans(doc)
     undoStarted = BeginCustomUndoRecord("具体实施方式标号")
     doc.TrackRevisions = True
 
@@ -94,7 +96,12 @@ Sub 具体实施方式标号()
                 Exit Do
             End If
 
-            If RangeTouchesExistingRevision(currentFindRange) Then
+            If IsAlreadyTagged(currentFindRange, code, False) Then
+                currentFindRange.Start = currentFindRange.End
+                currentFindRange.End = endPosition
+                GoTo ContinueCurrentMatch
+            End If
+            If RangeTouchesExistingRevision(currentFindRange, existingRevisionSpans) Then
                 skippedRevisionCount = skippedRevisionCount + 1
                 currentFindRange.Start = currentFindRange.End
                 currentFindRange.End = endPosition
@@ -110,18 +117,18 @@ Sub 具体实施方式标号()
             ElseIf IsPreviousTokenChar(currentFindRange) Then
                 currentFindRange.Start = currentFindRange.End
                 currentFindRange.End = endPosition
-            ElseIf IsAlreadyTagged(currentFindRange, code, False) Then
-                currentFindRange.Start = currentFindRange.End
-                currentFindRange.End = endPosition
             ElseIf IsEmbodimentNextCharForbidden(nextChar, suffixBlacklist) Then
                 currentFindRange.Start = currentFindRange.End
                 currentFindRange.End = endPosition
             Else
                 Dim insertRange As Range
-                Set insertRange = doc.Range(currentFindRange.End, currentFindRange.End)
+                Dim insertionStart As Long
+                insertionStart = currentFindRange.End
+                Set insertRange = doc.Range(insertionStart, insertionStart)
                 insertRange.Text = code
 
                 endPosition = endPosition + Len(code)
+                ShiftExistingRevisionSpans existingRevisionSpans, insertionStart, Len(code)
                 currentFindRange.Start = insertRange.End
                 currentFindRange.End = endPosition
             End If
@@ -159,13 +166,20 @@ Private Sub EndCustomUndoRecord(ByVal started As Boolean)
     Err.Clear
 End Sub
 
-Private Function RangeTouchesExistingRevision(ByVal rng As Range) As Boolean
-    On Error GoTo ConservativeFallback
+Private Function CaptureExistingRevisionSpans(ByVal doc As Document) As Collection
+    Dim spans As Collection
+    Set spans = New Collection
 
-    If rng.Revisions.Count > 0 Then
-        RangeTouchesExistingRevision = True
-        Exit Function
-    End If
+    Dim revision As Revision
+    For Each revision In doc.Content.Revisions
+        spans.Add Array(CLng(revision.Range.Start), CLng(revision.Range.End))
+    Next revision
+
+    Set CaptureExistingRevisionSpans = spans
+End Function
+
+Private Function RangeTouchesExistingRevision(ByVal rng As Range, ByVal spans As Collection) As Boolean
+    On Error GoTo ConservativeFallback
 
     Dim probeStart As Long
     Dim probeEnd As Long
@@ -174,14 +188,36 @@ Private Function RangeTouchesExistingRevision(ByVal rng As Range) As Boolean
     probeEnd = rng.End + 1
     If probeEnd > rng.Document.Content.End Then probeEnd = rng.Document.Content.End
 
-    If rng.Document.Range(probeStart, probeEnd).Revisions.Count > 0 Then
-        RangeTouchesExistingRevision = True
-    End If
+    Dim span As Variant
+    For Each span In spans
+        If CLng(span(0)) <= probeEnd And CLng(span(1)) >= probeStart Then
+            RangeTouchesExistingRevision = True
+            Exit Function
+        End If
+    Next span
     Exit Function
 
 ConservativeFallback:
     RangeTouchesExistingRevision = True
 End Function
+
+Private Sub ShiftExistingRevisionSpans(ByRef spans As Collection, ByVal insertionStart As Long, ByVal insertedLength As Long)
+    Dim shifted As Collection
+    Set shifted = New Collection
+
+    Dim span As Variant
+    For Each span In spans
+        If insertionStart <= CLng(span(0)) Then
+            span(0) = CLng(span(0)) + insertedLength
+            span(1) = CLng(span(1)) + insertedLength
+        ElseIf insertionStart < CLng(span(1)) Then
+            span(1) = CLng(span(1)) + insertedLength
+        End If
+        shifted.Add span
+    Next span
+
+    Set spans = shifted
+End Sub
 
 Private Function LoadFigureTagDictionary(ByVal doc As Document) As Object
     Dim searchRange As Range

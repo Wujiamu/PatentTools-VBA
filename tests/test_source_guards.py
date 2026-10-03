@@ -57,6 +57,15 @@ class SourceGuards(unittest.TestCase):
         for name in ("modCleanFormatFull.bas", "modCleanFormatTrackLite.bas"):
             self.assertNotIn("Application.StatusBar", self.read(name))
 
+    def test_figure_tools_snapshot_revisions_before_inserting(self) -> None:
+        for name in ("modClaimFigureTag.bas", "modEmbodimentFigureTag.bas"):
+            text = self.read(name)
+            self.assertLess(text.index("Set existingRevisionSpans = CaptureExistingRevisionSpans(doc)"),
+                            text.index("doc.TrackRevisions = True"))
+            self.assertLess(text.index("If IsAlreadyTagged(currentFindRange"),
+                            text.index("If RangeTouchesExistingRevision(currentFindRange"))
+            self.assertIn("ShiftExistingRevisionSpans existingRevisionSpans, insertionStart, Len(", text)
+
     def test_dispatcher_entries_still_exist(self) -> None:
         dispatcher = self.read("modToolDispatcher.bas")
         for entry in (
