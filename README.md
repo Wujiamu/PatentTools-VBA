@@ -6,7 +6,11 @@
 
 ## Windows 安装入口
 
-从 GitHub 下载并解压[完整构建包](dist/PatentTools-build-kit.zip)，双击解压后最外层的 **`安装专利文档工具箱.vbs`**。按弹出的命令窗口提示，在 Word 中编译并检查功能；确认通过后，脚本会自动安装到这台电脑的 Word。首次使用前需在 Word 的“文件 → 选项 → 信任中心 → 信任中心设置 → 宏设置”中手动启用“信任对 VBA 项目对象模型的访问”，然后关闭 Word。当前构建包尚无预编译的新版模板，未完成检查时不会安装。详细步骤见[Windows 新版构建与安装](#windows-新版构建与安装)。
+需要试用已编译模板时，下载并完整解压[2026-10-03 预发布安装包](dist/PatentTools-Windows-preview-2026-10-03.zip)，保存并关闭自己的 Word 文档、退出 Word，再双击包内 **`install-package.cmd`**。安装器会核对哈希、备份旧版并复制到实际 Word Startup；重复安装相同模板会显示 `Already installed`。重开 Word，在宏列表运行 `专利文档工具箱`。
+
+本次实测是 **Windows 10 Pro 22H2 19045.7417 + Word 16.0.20430.20092（64 位）**，完整记录见[验收报告](docs/windows-validation-2026-10-03.md)。**Windows 7 + Word 2010 尚未实测，待同事在目标环境按清单验收。**
+
+需要在目标 Word 从源码构建时，下载[完整构建包](dist/PatentTools-build-kit.zip)，双击完整解压后最外层的 **`安装专利文档工具箱.vbs`**。构建前由使用者按组织策略启用“信任对 VBA 项目对象模型的访问”并关闭 Word；再按命令窗口提示编译、检查六项功能，全部通过后确认。详细步骤见[Windows 新版构建与安装](#windows-新版构建与安装)。
 
 ## 功能
 
@@ -23,12 +27,13 @@
 
 ## 版本与运行环境
 
-当前仓库提供两种形态：
+当前仓库提供三种形态：
 
 - **源码版**：包含统一的“专利文档工具箱”面板，需要导入 Word 测试模板后使用。
+- **[2026-10-03 预发布安装包](dist/PatentTools-Windows-preview-2026-10-03.zip)**：包含从当前源码编译的新模板、安装器、校验值与测试记录，供同事复测。单独的版本化模板为 [`PatentTools-2026-10-03-preview.dotm`](dist/PatentTools-2026-10-03-preview.dotm)。
 - **[现有模板](dist/PatentTools.dotm)**：保留六个独立功能宏，尚未包含源码中的工具面板和新入口名称。
 
-`dist/PatentTools.dotm` 不是由当前源码构建的新版安装包。Windows 构建脚本会从 `src/` 生成候选模板；经目标 Word 编译和功能检查后，才会输出可供一键安装的目录。仓库目前未附带经过这一流程验证的新版安装包。
+`dist/PatentTools.dotm` 是保留的原始基线。Windows 构建脚本从 `src/` 生成候选模板；经目标 Word 编译和功能检查后，才会输出安装目录。发布文件校验值见 [`SHA256SUMS-2026-10-03.txt`](dist/SHA256SUMS-2026-10-03.txt)。预发布包的 Word 构建信息、源码哈希和来源提交分别在包内 `BUILD_INFO.txt`、`RELEASE_INFO.json` 中。
 
 源码按 **Word 2010 的对象模型和 VBA 语法**编写，Windows 桌面版 Word 仍是主要目标。附图标记、权利要求转换和页眉同步现在通过 `modPatentCompat` 使用纯 VBA 解析与 `Collection` 映射回退；在没有 `Scripting.Dictionary` 或 `VBScript.RegExp` 的环境中不再因为这两个组件直接失败。`Scripting.Dictionary` 仍会在可用时优先使用，但不是必需依赖。
 
@@ -77,7 +82,7 @@
 
 ### 清理格式
 
-局部处理时使用选区工具；需要统一正文格式时使用全文工具。公式、化学式、网址、英文内容中的标点和符号可能具有实际含义，应在处理后核对。
+局部处理时点击面板上的“一键改格式：选区（兼容修订）”；需要统一正文格式时点击“一键改格式：全文（不兼容修订）”。公式、化学式、网址、英文内容中的标点和符号可能具有实际含义，应在处理后核对。
 
 全文无修订版在发现文档已有修订时会停止，避免把既有修订静默改成无修订内容；没有既有修订时才临时关闭修订并在成功、取消和异常路径恢复原状态。选区修订兼容版在修订开启时直接写入，撤销记录会在结束时关闭；对反引号、引号等逐项修改会产生修订。标号、权利要求转换和页眉同步会跳过触及既有修订的命中并报告数量，不接受或拒绝用户已有修订。
 
@@ -123,6 +128,12 @@
 
 安装器在独立脚本进程中读取 Word Startup 路径，释放 Word 自动化引用后最多等待 30 秒；仍检测到 Word 进程时会退出并保留原模板。相关复现见[Word 退出等待问题](docs/bugs/installer-word-lifetime.md)。
 
+### 维护构建包
+
+开发者修改源码、脚本或文档后，用 `python scripts/package_build_kit.py` 重建源码 ZIP，再运行 `python -m unittest discover -s tests -p test_*.py` 核对源码、包内文件和 Windows 校验文件拒绝路径。Python 只用于仓库维护；Windows 用户的构建和安装流程使用 VBS/CMD。
+
+`.gitattributes` 固定 VBA/VBS/CMD 为 CRLF、文档和 Python 为 LF，保证重新克隆后仍能逐字节核对构建包和来源哈希。
+
 ## 源码结构
 
 | 路径 | 内容 |
@@ -133,5 +144,8 @@
 | [`scripts/build-package-windows.cmd`](scripts/build-package-windows.cmd) 与 [`scripts/build-package-windows.vbs`](scripts/build-package-windows.vbs) | 在 Windows Word 中从当前源码构建新版安装包，需人工编译和功能检查 |
 | [`scripts/install-package.cmd`](scripts/install-package.cmd) 与 [`scripts/install-package.vbs`](scripts/install-package.vbs) | 随验证后的安装包分发，核对哈希并安装到 Word Startup |
 | [`dist/PatentTools-build-kit.zip`](dist/PatentTools-build-kit.zip) | 当前源码的 Windows 构建包；尚需目标 Word 编译与功能验证 |
+| [`dist/PatentTools-Windows-preview-2026-10-03.zip`](dist/PatentTools-Windows-preview-2026-10-03.zip) | 本次预编译测试包，包含新版模板与安装器；Windows 7 + Word 2010 待验证 |
+| [`scripts/package_build_kit.py`](scripts/package_build_kit.py) | 开发者用 Python 标准库重建源码包，配套测试核对包内文件与当前源码一致 |
+| [`docs/windows-validation-2026-10-03.md`](docs/windows-validation-2026-10-03.md) | 环境、六项功能、构建/安装结果、哈希和原始错误记录 |
 | [`dist/PatentTools.dotm`](dist/PatentTools.dotm) | 尚未集成工具面板的现有模板 |
 | [`metadata/source-manifest.md`](metadata/source-manifest.md) | 原始模板校验值及模块来源记录 |

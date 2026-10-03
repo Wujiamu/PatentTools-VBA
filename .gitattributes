@@ -1,16 +1,13 @@
-* text=auto
-
-# Reviewable VBA source; build/import tooling is responsible for CRLF and GBK copies.
-*.bas text
-*.cls text
-*.frm text
-*.md text
-*.cmd text eol=crlf
+# Preserve reproducible Windows import and installer bytes across checkouts.
+*.bas text eol=crlf
+*.cls text eol=crlf
+*.frm text eol=crlf
 *.vbs text eol=crlf
-
-# Office packages and UserForm resources are binary.
+*.cmd text eol=crlf
+*.md text eol=lf
+*.py text eol=lf
+*.txt text eol=lf
+.gitattributes text eol=lf
 *.frx binary
 *.dotm binary
-*.docm binary
-*.docx binary
 *.zip binary
