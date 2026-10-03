@@ -49,10 +49,13 @@ class SourceGuards(unittest.TestCase):
             } else self.assertIn("RangeHasExistingRevision", self.read(name))
 
         lite = self.read("modCleanFormatTrackLite.bas")
-        self.assertIn("oldStatusBar", lite)
         self.assertIn("EndCustomUndoRecord undoStarted", lite)
         full = self.read("modCleanFormatFull.bas")
         self.assertIn("DocumentHasExistingRevisions", full)
+
+    def test_format_tools_do_not_use_unsupported_status_bar_property(self) -> None:
+        for name in ("modCleanFormatFull.bas", "modCleanFormatTrackLite.bas"):
+            self.assertNotIn("Application.StatusBar", self.read(name))
 
     def test_dispatcher_entries_still_exist(self) -> None:
         dispatcher = self.read("modToolDispatcher.bas")

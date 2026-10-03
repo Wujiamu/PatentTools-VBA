@@ -22,38 +22,25 @@ Public Sub 一键改格式_选中部分修改_兼容修订()
     Dim oldScreenUpdating As Boolean
     oldScreenUpdating = Application.ScreenUpdating
 
-    Dim oldStatusBar As Variant
-    oldStatusBar = Application.StatusBar
-
     Dim undoStarted As Boolean
     undoStarted = BeginCustomUndoRecord("选区格式清理")
 
     Application.ScreenUpdating = False
-    Application.StatusBar = "正在清理选中文本..."
-
-    Application.StatusBar = "1/7 清理隐形字符..."
     RemoveInvisibleCharacters rng
 
-    Application.StatusBar = "2/7 反单引号标准化..."
     NormalizeBacktickPairs rng
 
-    Application.StatusBar = "3/7 清理 Markdown 符号..."
     RemoveMarkdownMarksInRange rng
 
-    Application.StatusBar = "4/7 标点标准化..."
     NormalizePunctuationInRange rng
 
-    Application.StatusBar = "5/7 双引号标准化..."
     NormalizeDoubleQuotesInRange rng
 
-    Application.StatusBar = "6/7 中文句号标准化..."
     FixChinesePeriodInRange rng
 
-    Application.StatusBar = "7/7 字体标准化..."
     StandardizeFonts rng
 
     EndCustomUndoRecord undoStarted
-    Application.StatusBar = oldStatusBar
     Application.ScreenUpdating = oldScreenUpdating
 
     MsgBox "选中文本格式清理完成。", vbInformation
@@ -62,7 +49,6 @@ Public Sub 一键改格式_选中部分修改_兼容修订()
 ErrorHandler:
     On Error Resume Next
     EndCustomUndoRecord undoStarted
-    Application.StatusBar = oldStatusBar
     Application.ScreenUpdating = oldScreenUpdating
     MsgBox "运行错误：" & Err.Description, vbCritical
 End Sub

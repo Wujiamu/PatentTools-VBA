@@ -1,139 +1,12 @@
 VERSION 5.00
-Begin VB.UserForm frmPatentToolbox
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmPatentToolbox
    Caption         =   "专利文档工具箱"
    ClientHeight    =   6900
-   ClientLeft      =   120
-   ClientTop       =   450
+   ClientLeft      =   240
+   ClientTop       =   915
    ClientWidth     =   7800
-   StartUpPosition =   1  'CenterOwner
-   Begin MSForms.Label lblTitle
-      Caption         =   "专利文档工具箱"
-      Height          =   360
-      Left            =   240
-      Top             =   180
-      Width           =   7320
-   End
-   Begin MSForms.Label lblDocumentInfo
-      Caption         =   "活动文档：未检测到 Word 文档    |    当前选区：不可用"
-      Height          =   360
-      Left            =   240
-      Top             =   660
-      Width           =   7320
-   End
-   Begin MSForms.Label lblHint
-      Caption         =   "提示：需要选区的工具会在点击时读取当前 Word 选区；影响全文或修订的操作请先确认作用范围。"
-      Height          =   480
-      Left            =   240
-      Top             =   960
-      Width           =   7320
-      WordWrap        =   True
-   End
-   Begin MSForms.Frame fraFigureTag
-      Caption         =   "标号处理"
-      Height          =   1260
-      Left            =   180
-      Top             =   1500
-      Width           =   7440
-      Begin MSForms.CommandButton cmdClaimFigureTag
-         Caption         =   "权利要求标号"
-         ControlTipText  =   "先选中需要处理的权利要求区域"
-         Height          =   420
-         Left            =   180
-         TabIndex        =   0
-         Top             =   300
-         Width           =   3360
-      End
-      Begin MSForms.CommandButton cmdEmbodimentFigureTag
-         Caption         =   "具体实施方式标号"
-         ControlTipText  =   "先选中需要处理的具体实施方式区域"
-         Height          =   420
-         Left            =   3720
-         TabIndex        =   1
-         Top             =   300
-         Width           =   3360
-      End
-   End
-   Begin MSForms.Frame fraContent
-      Caption         =   "内容转换"
-      Height          =   900
-      Left            =   180
-      Top             =   2910
-      Width           =   7440
-      Begin MSForms.CommandButton cmdClaimToInvention
-         Caption         =   "权利要求转发明内容"
-         ControlTipText  =   "先选中需要转换的权利要求段落"
-         Height          =   420
-         Left            =   180
-         TabIndex        =   0
-         Top             =   300
-         Width           =   7080
-      End
-   End
-   Begin MSForms.Frame fraDocument
-      Caption         =   "文档信息"
-      Height          =   900
-      Left            =   180
-      Top             =   3930
-      Width           =   7440
-      Begin MSForms.CommandButton cmdHeaderSync
-         Caption         =   "页眉双模式同步"
-         ControlTipText  =   "根据文件名或首页页眉同步各节页眉"
-         Height          =   420
-         Left            =   180
-         TabIndex        =   0
-         Top             =   300
-         Width           =   7080
-      End
-   End
-   Begin MSForms.Frame fraFormat
-      Caption         =   "格式清理"
-      Height          =   1260
-      Left            =   180
-      Top             =   4950
-      Width           =   7440
-      Begin MSForms.CommandButton cmdCleanFormatFull
-         Caption         =   "一键改格式：全文（不兼容修订）"
-         ControlTipText  =   "处理全文并暂时关闭修订，执行前请确认"
-         Height          =   420
-         Left            =   180
-         TabIndex        =   0
-         Top             =   300
-         Width           =   3360
-      End
-      Begin MSForms.CommandButton cmdCleanFormatSelection
-         Caption         =   "一键改格式：选区（兼容修订）"
-         ControlTipText  =   "仅处理当前选区并尽量兼容修订"
-         Height          =   420
-         Left            =   3720
-         TabIndex        =   1
-         Top             =   300
-         Width           =   3360
-      End
-   End
-   Begin MSForms.Label lblStatus
-      Caption         =   "就绪。"
-      Height          =   360
-      Left            =   240
-      Top             =   6390
-      Width           =   4800
-   End
-   Begin MSForms.CommandButton cmdRefresh
-      Caption         =   "刷新状态"
-      Height          =   420
-      Left            =   5220
-      TabIndex        =   6
-      Top             =   6330
-      Width           =   1080
-   End
-   Begin MSForms.CommandButton cmdClose
-      Cancel          =   True
-      Caption         =   "关闭面板"
-      Height          =   420
-      Left            =   6420
-      TabIndex        =   7
-      Top             =   6330
-      Width           =   1080
-   End
+   OleObjectBlob   =   "frmPatentToolbox.frx":0000
+   StartUpPosition =   1  '所有者中心
 End
 Attribute VB_Name = "frmPatentToolbox"
 Attribute VB_GlobalNameSpace = False
@@ -150,7 +23,6 @@ Private Sub UserForm_Initialize()
     lblStatus.Caption = "就绪。"
     UpdateDocumentInfo
 End Sub
-
 Private Sub UserForm_Activate()
     If Not mBusy Then UpdateDocumentInfo
 End Sub

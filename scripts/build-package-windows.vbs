@@ -5,7 +5,7 @@ Dim repoDir, sourceDir, runDir, importDir, packageDir, candidatePath
 Dim componentFiles, sourceHashes(), i, fileName, sourcePath, importPath
 Dim word, document, project, component, answer, wordVersion
 Dim verifyWord, verifyDocument, savedComponents, packageTemplate, info
-Dim hostText, sourceFingerprint, installerFingerprint
+Dim hostText, sourceFingerprintBeforeBuild, installerFingerprintBeforeBuild
 Dim installAfterBuild, installProcess, installOutput, installErrors
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set shell = CreateObject("WScript.Shell")
@@ -39,8 +39,8 @@ componentFiles = Array( _
     "modCleanFormatTrackLite.bas", "modToolDispatcher.bas", _
     "modToolboxEntry.bas", "frmPatentToolbox.frm")
 CheckSourceList sourceDir, componentFiles
-sourceFingerprint = SourceFingerprint(sourceDir)
-installerFingerprint = InstallerFingerprint(repoDir)
+sourceFingerprintBeforeBuild = SourceFingerprint(sourceDir)
+installerFingerprintBeforeBuild = InstallerFingerprint(repoDir)
 If Not fso.FileExists(fso.BuildPath(sourceDir, "ThisDocument.cls")) Then
     Fail "ThisDocument.cls is missing."
 End If
@@ -74,6 +74,12 @@ document.SaveAs2 candidatePath, 15
 If Err.Number <> 0 Then FailBuild "Cannot create the .dotm template: " & Err.Description
 Set project = document.VBProject
 If Err.Number <> 0 Then FailBuild "Enable 'Trust access to the VBA project object model' manually in Word, then retry."
+Err.Clear
+project.Name = "PatentToolsToolbox"
+If Err.Number <> 0 Then FailBuild "Cannot assign a unique VBA project name: " & Err.Description
+Err.Clear
+EnsureFormsReference project
+If Err.Number <> 0 Then FailBuild "Cannot load Microsoft Forms 2.0 Object Library: " & Err.Description
 On Error GoTo 0
 
 For i = 0 To UBound(componentFiles)
@@ -87,8 +93,15 @@ For i = 0 To UBound(componentFiles)
     WScript.Echo "Imported " & fileName
 Next
 document.Save
+On Error Resume Next
+Set word.VBE.ActiveVBProject = project
+If Err.Number <> 0 Then FailBuild "Cannot select the candidate VBA project: " & Err.Description
+On Error GoTo 0
+If StrComp(word.VBE.ActiveVBProject.Name, "PatentToolsToolbox", vbBinaryCompare) <> 0 Then
+    FailBuild "The candidate VBA project was not selected."
+End If
 WScript.Echo ""
-WScript.Echo "In Word: Alt+F11 > Debug > Compile VBAProject, then save."
+WScript.Echo "In Word: Alt+F11 > Debug > Compile PatentToolsToolbox, then save."
 WScript.Echo "Test the toolbox panel and all six tools using tests\windows-smoke.md."
 WScript.Echo "Close the test documents, leaving only this candidate template open."
 WScript.StdOut.Write "Type COMPILED_AND_TESTED after all checks pass: "
@@ -97,6 +110,7 @@ If answer <> "COMPILED_AND_TESTED" Then
     FailBuild "Build was not confirmed. No installable package was created."
 End If
 If word.Documents.Count <> 1 Then FailBuild "Close every test document before packaging."
+Set document = word.Documents.Item(1)
 If StrComp(document.FullName, candidatePath, vbTextCompare) <> 0 Then
     FailBuild "The candidate template is no longer the only open document."
 End If
@@ -111,10 +125,10 @@ For i = 1 To 50
 Next
 If WordIsRunning() Then Fail "Word did not close after the build; close it before verification."
 
-If StrComp(SourceFingerprint(sourceDir), sourceFingerprint, vbBinaryCompare) <> 0 Then
+If StrComp(SourceFingerprint(sourceDir), sourceFingerprintBeforeBuild, vbBinaryCompare) <> 0 Then
     Fail "Source changed during the build. No installable package was created."
 End If
-If StrComp(InstallerFingerprint(repoDir), installerFingerprint, vbBinaryCompare) <> 0 Then
+If StrComp(InstallerFingerprint(repoDir), installerFingerprintBeforeBuild, vbBinaryCompare) <> 0 Then
     Fail "Installer scripts changed during the build. No installable package was created."
 End If
 
@@ -128,6 +142,9 @@ If Err.Number <> 0 Then FailVerify "Cannot reopen the saved template."
 Set savedComponents = verifyDocument.VBProject.VBComponents
 If Err.Number <> 0 Then FailVerify "Cannot inspect the saved VBA project."
 On Error GoTo 0
+If StrComp(verifyDocument.VBProject.Name, "PatentToolsToolbox", vbBinaryCompare) <> 0 Then
+    FailVerify "Saved VBA project name mismatch."
+End If
 For i = 0 To UBound(componentFiles)
     fileName = componentFiles(i)
     On Error Resume Next
@@ -150,6 +167,7 @@ WriteAscii fso.BuildPath(packageDir, "PatentTools.sha256"), _
 info = "Source files imported and manually compiled/tested in desktop Word." & vbCrLf & _
     "Built: " & CStr(Now) & vbCrLf & _
     "Word version: " & wordVersion & vbCrLf & _
+    "VBA project: PatentToolsToolbox" & vbCrLf & _
     "Windows ANSI code page: 936" & vbCrLf & _
     "Template SHA-256: " & FileSha256(packageTemplate) & vbCrLf & _
     "Source SHA-256:" & vbCrLf
@@ -157,7 +175,8 @@ For i = 0 To UBound(componentFiles)
     info = info & componentFiles(i) & " " & sourceHashes(i) & vbCrLf
 Next
 info = info & "ThisDocument.cls " & _
-    FileSha256(fso.BuildPath(sourceDir, "ThisDocument.cls")) & vbCrLf
+    FileSha256(fso.BuildPath(sourceDir, "ThisDocument.cls")) & vbCrLf & _
+    "frmPatentToolbox.frx " & FileSha256(fso.BuildPath(sourceDir, "frmPatentToolbox.frx")) & vbCrLf
 WriteAscii fso.BuildPath(packageDir, "BUILD_INFO.txt"), info
 WScript.Echo "Package folder: " & packageDir
 If installAfterBuild Then
@@ -223,6 +242,24 @@ Sub EnsureFolder(path)
     If Len(parent) = 0 Or parent = path Then Fail "Invalid folder path: " & path
     EnsureFolder parent
     fso.CreateFolder path
+End Sub
+
+Sub EnsureFormsReference(item)
+    Dim reference, found
+    found = False
+    For Each reference In item.References
+        If StrComp(reference.Guid, "{0D452EE1-E08F-101A-852E-02608C4D0BB4}", _
+            vbTextCompare) = 0 Then
+            found = True
+            WScript.Echo "Microsoft Forms reference: " & reference.Name & _
+                "; broken=" & CStr(reference.IsBroken)
+            Exit For
+        End If
+    Next
+    If Not found Then
+        item.References.AddFromGuid "{0D452EE1-E08F-101A-852E-02608C4D0BB4}", 2, 0
+        WScript.Echo "Microsoft Forms reference added."
+    End If
 End Sub
 
 Sub CheckSourceList(path, names)
@@ -301,7 +338,8 @@ Sub VerifyUtf8Source(sourcePath, checkPath, decodedText)
         Fail "Invalid UTF-8 or changed text during decoding: " & sourcePath
     End If
     For j = sourceStart To UBound(sourceBytes)
-        If sourceBytes(j) <> checkBytes(j - sourceStart + checkStart) Then
+        If AscB(MidB(sourceBytes, j + 1, 1)) <> _
+            AscB(MidB(checkBytes, j - sourceStart + checkStart + 1, 1)) Then
             Fail "Invalid UTF-8 or changed text during decoding: " & sourcePath
         End If
     Next
@@ -310,7 +348,9 @@ End Sub
 Function HasUtf8Bom(bytes)
     HasUtf8Bom = False
     If UBound(bytes) < 2 Then Exit Function
-    HasUtf8Bom = (bytes(0) = 239 And bytes(1) = 187 And bytes(2) = 191)
+    HasUtf8Bom = (AscB(MidB(bytes, 1, 1)) = 239 And _
+        AscB(MidB(bytes, 2, 1)) = 187 And _
+        AscB(MidB(bytes, 3, 1)) = 191)
 End Function
 
 Function ReadBytes(path)

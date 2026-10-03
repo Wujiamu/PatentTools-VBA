@@ -20,9 +20,6 @@ Public Sub 一键改格式_全文修改_不兼容修订()
     Dim oldScreenUpdating As Boolean
     oldScreenUpdating = Application.ScreenUpdating
 
-    Dim oldStatusBar As Variant
-    oldStatusBar = Application.StatusBar
-
     If DocumentHasExistingRevisions(doc) Then
         MsgBox "文档中已有修订，全文无修订版已停止。请先使用修订兼容轻量版，或在副本中接受/拒绝修订后再运行。", vbExclamation
         Exit Sub
@@ -32,37 +29,27 @@ Public Sub 一键改格式_全文修改_不兼容修订()
     undoStarted = BeginCustomUndoRecord("全文格式清理")
 
     Application.ScreenUpdating = False
-    Application.StatusBar = "正在进行全文格式清理..."
-
     doc.TrackRevisions = False
 
     Dim rng As Range
     Set rng = doc.Content
 
-    Application.StatusBar = "1/7 字体标准化..."
     StandardizeFonts rng
 
-    Application.StatusBar = "2/7 清理隐形字符..."
     RemoveInvisibleCharacters rng
 
-    Application.StatusBar = "3/7 反单引号标准化..."
     NormalizeBacktickPairs doc
 
-    Application.StatusBar = "4/7 清理 Markdown 符号..."
     RemoveMarkdownMarksInDocument doc
 
-    Application.StatusBar = "5/7 标点标准化..."
     NormalizePunctuationInDocument doc
 
-    Application.StatusBar = "6/7 双引号标准化..."
     NormalizeDoubleQuotes doc
 
-    Application.StatusBar = "7/7 中文句号标准化..."
     FixChinesePeriodInDocument doc
 
     EndCustomUndoRecord undoStarted
     doc.TrackRevisions = oldTrackRevisions
-    Application.StatusBar = oldStatusBar
     Application.ScreenUpdating = oldScreenUpdating
 
     MsgBox "全文格式清理完成。", vbInformation
@@ -72,7 +59,6 @@ ErrorHandler:
     On Error Resume Next
     EndCustomUndoRecord undoStarted
     doc.TrackRevisions = oldTrackRevisions
-    Application.StatusBar = oldStatusBar
     Application.ScreenUpdating = oldScreenUpdating
     MsgBox "运行错误：" & Err.Description, vbCritical
 End Sub
