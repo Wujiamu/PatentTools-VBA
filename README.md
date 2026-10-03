@@ -119,6 +119,8 @@
 
 使用者打开经验证的安装包目录，双击其中的 `install-package.cmd`。安装程序不依赖 PowerShell；先根据 `PatentTools.sha256` 验证模板，要求关闭 Word，再从 Word 读取实际 Startup 路径；如已有同名模板，会备份到用户本地应用数据目录，然后安装新版。安装后启动 Word，在“视图 → 宏 → 查看宏”中确认 `专利文档工具箱`，先用文档副本试运行。脚本不修改全局宏安全策略；Windows 7 或组织策略可能仍要求使用者在 Word 中确认宏运行。
 
+校验文件支持 Windows 的 CRLF、LF 或无末尾换行；模板哈希不匹配时在启动 Word 和替换模板前退出。相关复现见[安装校验文件换行问题](docs/bugs/installer-hash-line-ending.md)。
+
 ## 源码结构
 
 | 路径 | 内容 |

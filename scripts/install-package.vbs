@@ -13,7 +13,7 @@ hashPath = fso.BuildPath(packageDir, "PatentTools.sha256")
 If Not fso.FileExists(templatePath) Or Not fso.FileExists(hashPath) Then
     Fail "Package is missing PatentTools.dotm or PatentTools.sha256."
 End If
-expectedHash = Trim(ReadAllAscii(hashPath))
+expectedHash = Trim(Replace(Replace(ReadAllAscii(hashPath), vbCr, ""), vbLf, ""))
 If Not IsSha256(expectedHash) Then Fail "PatentTools.sha256 is invalid."
 actualHash = FileSha256(templatePath)
 If StrComp(actualHash, expectedHash, vbTextCompare) <> 0 Then
