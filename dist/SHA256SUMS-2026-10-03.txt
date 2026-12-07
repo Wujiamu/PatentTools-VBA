@@ -1,3 +1,3 @@
 5dbfb7d8954b2964b2b3b7ae460746bb250690543a8801c200d144b5be4d34b7  PatentTools-2026-10-03-preview.dotm
 440ae9d7118e4c9c1fe1f962b73e0faafeef67ead772296342603242f65ac1d9  PatentTools-Windows-preview-2026-10-03.zip
-fdca4db3aed61beee73bea44923f2d2f8c891666b52a7005175b365064f42bab  PatentTools-build-kit.zip
+4300bad1eca82fec56e864c623ef7bdb46c70488c3fd5a242c58a29c4c857387  PatentTools-build-kit.zip
